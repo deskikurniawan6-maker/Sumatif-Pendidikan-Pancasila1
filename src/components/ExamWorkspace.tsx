@@ -7,6 +7,8 @@ import {
   Clock,
   Flag,
   ImageOff,
+  Maximize2,
+  Minimize2,
   Send,
   ShieldAlert,
 } from 'lucide-react';
@@ -49,6 +51,29 @@ export function ExamWorkspace({
   const [violationLogs, setViolationLogs] = useState<ViolationLog[]>([]);
   const [warningModal, setWarningModal] = useState<string | null>(null);
   const [imgFailed, setImgFailed] = useState<Record<number, boolean>>({});
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
+  );
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+      } else {
+        await document.exitFullscreen?.();
+      }
+    } catch {
+      // Ignore if browser/iframe restricts programmatic fullscreen
+    }
+  };
 
   const submittedRef = useRef(false);
   const answersRef = useRef(answers);
@@ -213,9 +238,9 @@ export function ExamWorkspace({
   if (!currentQuestion) return null;
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main className="min-h-screen w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5">
       {/* Compact Exam Status Strip */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="font-bold text-slate-900">{student.nama}</span>
           <span aria-hidden="true" className="text-slate-300">
@@ -232,7 +257,26 @@ export function ExamWorkspace({
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Keluar dari Layar Penuh' : 'Masuk Layar Penuh'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Keluar Layar Penuh</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Layar Penuh</span>
+              </>
+            )}
+          </button>
+
           <div
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-mono font-bold tabular-nums ${
               isLowTime

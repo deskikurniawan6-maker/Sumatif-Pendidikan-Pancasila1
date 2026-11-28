@@ -18,6 +18,38 @@ interface IdentityStepProps {
   onStartExam: (identity: StudentIdentity) => void;
 }
 
+const BULAN_LIST = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+] as const;
+
+const HARI_LIST = [
+  'Minggu',
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+] as const;
+
+const TAHUN_LIST = Array.from({ length: 13 }, (_, idx) => String(2019 - idx));
+
+function getDaysInMonth(monthIndex: number, year: number): number {
+  if (!monthIndex) return 31;
+  return new Date(year || 2014, monthIndex, 0).getDate();
+}
+
 export function IdentityStep({
   questionCount,
   strictMode,
@@ -26,8 +58,53 @@ export function IdentityStep({
 }: IdentityStepProps) {
   const [nama, setNama] = useState(initialIdentity.nama);
   const [noAbsen, setNoAbsen] = useState(initialIdentity.noAbsen);
-  const [tglLahir, setTglLahir] = useState(initialIdentity.tglLahir);
+
+  const parsedParts = initialIdentity.tglLahir.match(
+    /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/,
+  );
+  const [lahirTanggal, setLahirTanggal] = useState(
+    parsedParts ? parsedParts[1] : '',
+  );
+  const [lahirBulan, setLahirBulan] = useState(
+    parsedParts
+      ? String(
+          BULAN_LIST.findIndex(
+            (b) => b.toLowerCase() === parsedParts[2].toLowerCase(),
+          ) + 1 || '',
+        )
+      : '',
+  );
+  const [lahirTahun, setLahirTahun] = useState(
+    parsedParts ? parsedParts[3] : '',
+  );
   const [error, setError] = useState<string | null>(null);
+
+  const maxDays = getDaysInMonth(Number(lahirBulan), Number(lahirTahun));
+  const dayOptions = Array.from({ length: maxDays }, (_, idx) =>
+    String(idx + 1),
+  );
+
+  const computedDayName =
+    lahirTanggal && lahirBulan && lahirTahun
+      ? HARI_LIST[
+          new Date(
+            Number(lahirTahun),
+            Number(lahirBulan) - 1,
+            Number(lahirTanggal),
+          ).getDay()
+        ]
+      : null;
+
+  const handleMonthOrYearChange = (nextBulan: string, nextTahun: string) => {
+    setLahirBulan(nextBulan);
+    setLahirTahun(nextTahun);
+    if (lahirTanggal && nextBulan) {
+      const limit = getDaysInMonth(Number(nextBulan), Number(nextTahun));
+      if (Number(lahirTanggal) > limit) {
+        setLahirTanggal(String(limit));
+      }
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -41,16 +118,20 @@ export function IdentityStep({
       setError('Masukkan nomor absen siswa yang valid.');
       return;
     }
-    if (!tglLahir) {
-      setError('Pilih atau isi tanggal lahir siswa.');
+    if (!lahirTanggal || !lahirBulan || !lahirTahun) {
+      setError('Lengkapi tanggal, bulan, dan tahun lahir siswa.');
       return;
     }
+
+    const monthName = BULAN_LIST[Number(lahirBulan) - 1];
+    const formattedDob = `${lahirTanggal} ${monthName} ${lahirTahun}`;
+
     setError(null);
     onStartExam({
       nama: cleanName,
       kelas: SCHOOL_CONFIG.KELAS,
       noAbsen: cleanAbsen,
-      tglLahir,
+      tglLahir: formattedDob,
     });
   };
 
@@ -211,20 +292,92 @@ export function IdentityStep({
               </div>
 
               <div>
-                <label
-                  htmlFor="student-dob"
-                  className="block text-sm font-semibold text-slate-700 mb-1.5"
-                >
+                <span className="block text-sm font-semibold text-slate-700 mb-1.5">
                   Tanggal Lahir
-                </label>
-                <input
-                  id="student-dob"
-                  type="date"
-                  required
-                  value={tglLahir}
-                  onChange={(e) => setTglLahir(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 transition-colors"
-                />
+                </span>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label
+                      htmlFor="dob-day"
+                      className="block text-xs font-medium text-slate-500 mb-1"
+                    >
+                      Tanggal
+                    </label>
+                    <select
+                      id="dob-day"
+                      required
+                      value={lahirTanggal}
+                      onChange={(e) => setLahirTanggal(e.target.value)}
+                      className="w-full px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+                    >
+                      <option value="">Tgl</option>
+                      {dayOptions.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="dob-month"
+                      className="block text-xs font-medium text-slate-500 mb-1"
+                    >
+                      Bulan
+                    </label>
+                    <select
+                      id="dob-month"
+                      required
+                      value={lahirBulan}
+                      onChange={(e) =>
+                        handleMonthOrYearChange(e.target.value, lahirTahun)
+                      }
+                      className="w-full px-3 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+                    >
+                      <option value="">Bulan</option>
+                      {BULAN_LIST.map((bulan, idx) => (
+                        <option key={bulan} value={String(idx + 1)}>
+                          {bulan}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="dob-year"
+                      className="block text-xs font-medium text-slate-500 mb-1"
+                    >
+                      Tahun
+                    </label>
+                    <select
+                      id="dob-year"
+                      required
+                      value={lahirTahun}
+                      onChange={(e) =>
+                        handleMonthOrYearChange(lahirBulan, e.target.value)
+                      }
+                      className="w-full px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+                    >
+                      <option value="">Tahun</option>
+                      {TAHUN_LIST.map((th) => (
+                        <option key={th} value={th}>
+                          {th}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {computedDayName && (
+                  <p className="text-xs text-slate-600 mt-1.5">
+                    Hari lahir:{' '}
+                    <span className="font-semibold text-slate-800">
+                      {computedDayName}, {lahirTanggal}{' '}
+                      {BULAN_LIST[Number(lahirBulan) - 1]} {lahirTahun}
+                    </span>
+                  </p>
+                )}
               </div>
 
               <div className="pt-3">

@@ -59,6 +59,13 @@ export default function App() {
   };
 
   const handleStartExam = (identity: StudentIdentity) => {
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+    } catch {
+      // Ignore if fullscreen is restricted by browser/iframe
+    }
     setStudent(identity);
     setStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -95,6 +102,14 @@ export default function App() {
       durationSeconds: payload.durationSeconds,
       syncedToCloud: false,
     };
+
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    } catch {
+      // Ignore
+    }
 
     setLastResult(result);
     setStep(3);
@@ -141,11 +156,13 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <TopBar
-        currentStep={step}
-        onOpenTeacherPanel={handleOpenTeacherPanel}
-        onBackToStudent={handleBackToStudent}
-      />
+      {step !== 2 && (
+        <TopBar
+          currentStep={step}
+          onOpenTeacherPanel={handleOpenTeacherPanel}
+          onBackToStudent={handleBackToStudent}
+        />
+      )}
 
       <div className="flex-1">
         {step === 1 && (
@@ -191,16 +208,18 @@ export default function App() {
         )}
       </div>
 
-      <footer className="border-t border-slate-200 bg-white mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>
-            {SCHOOL_CONFIG.SEKOLAH} · Kabupaten {SCHOOL_CONFIG.KOTA}
-          </span>
-          <span>
-            Asesmen Sumatif {SCHOOL_CONFIG.MATA_PELAJARAN} Kelas {SCHOOL_CONFIG.KELAS}
-          </span>
-        </div>
-      </footer>
+      {step !== 2 && (
+        <footer className="border-t border-slate-200 bg-white mt-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>
+              {SCHOOL_CONFIG.SEKOLAH} · Kabupaten {SCHOOL_CONFIG.KOTA}
+            </span>
+            <span>
+              Asesmen Sumatif {SCHOOL_CONFIG.MATA_PELAJARAN} Kelas {SCHOOL_CONFIG.KELAS}
+            </span>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
