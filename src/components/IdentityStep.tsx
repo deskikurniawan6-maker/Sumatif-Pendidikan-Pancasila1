@@ -1,0 +1,301 @@
+import { useState, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Play,
+  ShieldAlert,
+} from 'lucide-react';
+import { SCHOOL_CONFIG } from '../config/schoolConfig';
+import type { StudentIdentity } from '../types/exam';
+
+interface IdentityStepProps {
+  questionCount: number;
+  strictMode: boolean;
+  initialIdentity: StudentIdentity;
+  onStartExam: (identity: StudentIdentity) => void;
+}
+
+export function IdentityStep({
+  questionCount,
+  strictMode,
+  initialIdentity,
+  onStartExam,
+}: IdentityStepProps) {
+  const [nama, setNama] = useState(initialIdentity.nama);
+  const [noAbsen, setNoAbsen] = useState(initialIdentity.noAbsen);
+  const [tglLahir, setTglLahir] = useState(initialIdentity.tglLahir);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const cleanName = nama.trim();
+    const cleanAbsen = noAbsen.trim();
+    if (cleanName.length < 3) {
+      setError('Masukkan nama lengkap siswa minimal 3 huruf.');
+      return;
+    }
+    if (!cleanAbsen || Number(cleanAbsen) <= 0) {
+      setError('Masukkan nomor absen siswa yang valid.');
+      return;
+    }
+    if (!tglLahir) {
+      setError('Pilih atau isi tanggal lahir siswa.');
+      return;
+    }
+    setError(null);
+    onStartExam({
+      nama: cleanName,
+      kelas: SCHOOL_CONFIG.KELAS,
+      noAbsen: cleanAbsen,
+      tglLahir,
+    });
+  };
+
+  return (
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        {/* Left: Official School & Assessment Briefing */}
+        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-slate-500 mb-3">
+              <span>{SCHOOL_CONFIG.SEKOLAH}</span>
+              <span aria-hidden="true">·</span>
+              <span>Kab. {SCHOOL_CONFIG.KOTA}</span>
+              <span aria-hidden="true">·</span>
+              <span>Kurikulum Merdeka</span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight mb-4">
+              Asesmen Sumatif Pendidikan Pancasila Kelas {SCHOOL_CONFIG.KELAS}
+            </h1>
+
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-6 max-w-2xl">
+              Evaluasi pemahaman peserta didik mengenai{' '}
+              <span className="font-semibold text-slate-800">
+                {SCHOOL_CONFIG.MATERI}
+              </span>
+              . Jawab setiap soal dengan teliti dan jujur sesuai nilai-nilai Pancasila.
+            </p>
+
+            <div className="border-t border-slate-200 pt-5 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">
+                Petunjuk Pengerjaan Ujian
+              </h2>
+              <ul className="space-y-2.5 text-sm text-slate-600">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                  <span>
+                    Isi identitas diri dengan benar pada formulir di samping sebelum memulai tes.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                  <span>
+                    Waktu pengerjaan adalah{' '}
+                    <strong className="text-slate-900 tabular-nums">
+                      {SCHOOL_CONFIG.EXAM_DURATION_MINUTES} menit
+                    </strong>{' '}
+                    untuk{' '}
+                    <strong className="text-slate-900 tabular-nums">
+                      {questionCount} butir soal
+                    </strong>
+                    .
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                  <span>
+                    Gunakan tombol <strong className="text-slate-900">Ragu-ragu</strong> apabila ingin meninjau ulang soal sebelum mengumpulkan.
+                  </span>
+                </li>
+                {strictMode && (
+                  <li className="flex items-start gap-2.5 text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Mode Pengawasan Aktif:</strong> Dilarang berpindah tab atau menutup halaman ujian. Pelanggaran berpindah jendela hingga {SCHOOL_CONFIG.MAX_STRICT_VIOLATIONS} kali akan mengakhiri sesi ujian secara otomatis.
+                    </span>
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200 mt-6 pt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+            <span>
+              Guru Pengampu:{' '}
+              <strong className="text-slate-700">{SCHOOL_CONFIG.GURU}</strong>
+            </span>
+            <span>Tahun Pelajaran {SCHOOL_CONFIG.TAHUN_PELAJARAN}</span>
+          </div>
+        </section>
+
+        {/* Right: Student Identity Form */}
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900 mb-1">
+              Identitas Peserta Didik
+            </h2>
+            <p className="text-sm text-slate-500 mb-6">
+              Lengkapi data diri berikut untuk membuka lembar soal.
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm"
+              >
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="student-name"
+                  className="block text-sm font-semibold text-slate-700 mb-1.5"
+                >
+                  Nama Lengkap Siswa
+                </label>
+                <input
+                  id="student-name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  placeholder="Contoh: Ni Putu Ayu Lestari"
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 transition-colors"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="student-absen"
+                    className="block text-sm font-semibold text-slate-700 mb-1.5"
+                  >
+                    Nomor Absen
+                  </label>
+                  <input
+                    id="student-absen"
+                    type="number"
+                    min={1}
+                    max={60}
+                    required
+                    placeholder="Contoh: 12"
+                    value={noAbsen}
+                    onChange={(e) => setNoAbsen(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="student-class"
+                    className="block text-sm font-semibold text-slate-700 mb-1.5"
+                  >
+                    Kelas
+                  </label>
+                  <input
+                    id="student-class"
+                    type="text"
+                    readOnly
+                    value={`Kelas ${SCHOOL_CONFIG.KELAS}`}
+                    className="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 border border-slate-200 rounded-lg cursor-not-allowed"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="student-dob"
+                  className="block text-sm font-semibold text-slate-700 mb-1.5"
+                >
+                  Tanggal Lahir
+                </label>
+                <input
+                  id="student-dob"
+                  type="date"
+                  required
+                  value={tglLahir}
+                  onChange={(e) => setTglLahir(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20 transition-colors"
+                />
+              </div>
+
+              <div className="pt-3">
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                >
+                  <Play className="w-4 h-4 shrink-0" />
+                  <span>Mulai Tes Sumatif</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-200">
+            Nilai dan rekap jawaban akan tersimpan otomatis setelah menekan tombol kumpulkan.
+          </p>
+        </section>
+      </div>
+
+      {/* Full-width 4-column summary strip below hero split */}
+      <section
+        aria-label="Ringkasan Asesmen"
+        className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex items-center gap-3.5">
+          <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">
+            <FileText className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Jumlah Soal</p>
+            <p className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+              {questionCount} Butir
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex items-center gap-3.5">
+          <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Alokasi Waktu</p>
+            <p className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+              {SCHOOL_CONFIG.EXAM_DURATION_MINUTES} Menit
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex items-center gap-3.5">
+          <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Batas Ketuntasan (KKTP)</p>
+            <p className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+              Nilai {SCHOOL_CONFIG.KKTP}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex items-center gap-3.5">
+          <div className="p-2.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Cakupan Elemen</p>
+            <p className="text-lg font-bold text-slate-900">4 Elemen Inti</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
